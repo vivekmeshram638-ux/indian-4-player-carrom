@@ -529,6 +529,18 @@ canvas {
   padding: 11px 0;
   border-bottom: 1px solid rgba(255, 224, 160, 0.15);
   font-size: 14px;
+  gap: 10px;
+}
+
+.lang-select {
+  max-width: 195px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid #d4944a;
+  background: #1b0c05;
+  color: #fff3dc;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .toggle-btn {
@@ -937,7 +949,7 @@ canvas {
 <!-- HOME / LOBBY SCREEN -->
 <div id="homeScreen">
   <div class="top-bar">
-    <div class="pill-stat">Coins: <span id="walletCoins">4800</span></div>
+    <div class="pill-stat"><span id="coinsLabelText">Coins</span>: <span id="walletCoins">4800</span></div>
     <div style="display:flex; gap:6px; align-items:center;">
       <button type="button" class="account-chip-btn" id="openAuthBtn">Sign In</button>
       <button type="button" class="icon-btn" id="openSettingsHome" title="Settings">⚙</button>
@@ -951,23 +963,23 @@ canvas {
 
   <div class="mode-menu">
     <button type="button" class="mode-btn btn-offline" id="startOfflineBtn">
-      <span>Play Offline</span>
+      <span id="btnOfflineLabel">Play Offline</span>
       <span class="mode-tag">2P / 4P</span>
     </button>
 
     <button type="button" class="mode-btn btn-bot" id="startBotBtn">
-      <span>Play Vs Bot</span>
+      <span id="btnBotLabel">Play Vs Bot</span>
       <span class="mode-tag">2P / 4P AI</span>
     </button>
 
     <button type="button" class="mode-btn btn-online" id="openOnlineBtn">
-      <span>Play Online</span>
+      <span id="btnOnlineLabel">Play Online</span>
       <span class="mode-tag">2P / 4P</span>
     </button>
   </div>
 
   <button type="button" class="bonus-ad-btn" id="homeBonusAdBtn">
-    <span>Watch Ad for Bonus Coins</span>
+    <span id="bonusAdText">Watch Ad for Bonus Coins</span>
     <span class="bonus-pill">+250 COINS</span>
   </button>
 
@@ -1033,7 +1045,7 @@ canvas {
     </p>
 
     <button type="button" class="choice-btn-2p" id="choose2PlayersBtn">
-      <span>2 Players (P1 vs P2)</span>
+      <span>2 Players (1 vs 2)</span>
       <span class="mode-tag">1v1</span>
     </button>
 
@@ -1179,19 +1191,23 @@ canvas {
 <div id="settingsModal">
   <div class="panel-card">
     <div class="panel-header">
-      <h3>Settings</h3>
+      <h3 id="settingsHeading">Settings</h3>
       <button type="button" class="close-x" id="closeSettingsBtn">✕</button>
     </div>
     <div class="setting-row">
-      <span>Sound Effects</span>
+      <span id="languageRowLabel">Language</span>
+      <select id="languageSelect" class="lang-select" aria-label="Language"></select>
+    </div>
+    <div class="setting-row">
+      <span id="soundRowLabel">Sound Effects</span>
       <button type="button" class="toggle-btn toggle-on" id="toggleSoundBtn">ON</button>
     </div>
     <div class="setting-row">
-      <span>Aim Guide Line</span>
+      <span id="aimRowLabel">Aim Guide Line</span>
       <button type="button" class="toggle-btn toggle-on" id="toggleAimBtn">ON</button>
     </div>
     <div class="setting-row" style="border-bottom:none;">
-      <span>Back to Lobby</span>
+      <span id="homeRowLabel">Back to Lobby</span>
       <button type="button" class="toggle-btn toggle-off" id="goHomeBtn">HOME</button>
     </div>
   </div>
@@ -1249,7 +1265,7 @@ canvas {
 
 <!-- 4-SIDE SLIDER CONTROLS -->
 <div id="controls" class="side-bottom">
-  <div id="hint">P1 (Neeche): Slider se set karein!</div>
+  <div id="hint">1 (Neeche): Slider se set karein!</div>
   <input type="range" id="baselineSlider" min="-2.385" max="2.385" step="0.045" value="0">
 </div>
 
@@ -1319,6 +1335,119 @@ let botTimer = null;
 let onlineMatchTimer = null;
 let adCountdownTimer = null;
 let winnerModalTimer = null;
+
+// LANGUAGE SYSTEM (ALL INDIAN LANGUAGES + ALL COUNTRIES' LANGUAGES)
+const LANGUAGE_CATALOG = [
+  { code: "hi-IN", label: "🇮🇳 Hindi (हिन्दी)", offline: "ऑफ़लाइन खेलें", bot: "बॉट के साथ खेलें", online: "ऑनलाइन खेलें", bonus: "बोनस कॉइन के लिए विज्ञापन देखें", coins: "कॉइन", settings: "सेटिंग्स", langRow: "भाषा", soundRow: "साउंड इफेक्ट", aimRow: "एम गाइड लाइन", homeRow: "लॉबी में जाएं", turnSuffix: "की बारी", queenPot: "क्वीन पॉटेड! अपनी गोटी से कवर करें", queenReturn: "क्वीन कवर नहीं हुई • सेंटर में वापस" },
+  { code: "en-IN", label: "🇮🇳 English (India)", offline: "Play Offline", bot: "Play Vs Bot", online: "Play Online", bonus: "Watch Ad for Bonus Coins", coins: "Coins", settings: "Settings", langRow: "Language", soundRow: "Sound Effects", aimRow: "Aim Guide Line", homeRow: "Back to Lobby", turnSuffix: "Turn", queenPot: "Queen Potted! Cover with your coin", queenReturn: "Queen Not Covered • Returned to Center" },
+  { code: "mr-IN", label: "🇮🇳 Marathi (मराठी)", offline: "ऑफलाइन खेळा", bot: "बॉट सोबत खेळा", online: "ऑनलाइन खेळा", bonus: "बोनस कॉइन्ससाठी जाहिरात पहा", coins: "कॉइन्स", settings: "सेटिंग्ज", langRow: "भाषा", soundRow: "आवाज", aimRow: "एम गाईड लाईन", homeRow: "मुख्य मेनू", turnSuffix: "ची पाळी", queenPot: "क्वीन पॉटेड! स्वतःच्या गोटीने कव्हर करा", queenReturn: "क्वीन कव्हर झाली नाही • मध्यभागी परत" },
+  { code: "bn-IN", label: "🇮🇳 Bengali / Bangla (বাংলা)", offline: "অফলাইন খেলুন", bot: "বটের সাথে খেলুন", online: "অনলাইন খেলুন", bonus: "বোনাস কয়েনের জন্য বিজ্ঞাপন দেখুন", coins: "কয়েন", settings: "সেটিংস", langRow: "ভাষা", soundRow: "সাউন্ড", aimRow: "এইম গাইড লাইন", homeRow: "লবিতে ফিরুন", turnSuffix: "এর পালা", queenPot: "কুইন পটেড! নিজের গুটি দিয়ে কভার করুন", queenReturn: "কুইন কভার হয়নি • কেন্দ্রে ফিরল" },
+  { code: "te-IN", label: "🇮🇳 Telugu (తెలుగు)", offline: "ఆఫ్‌లైన్ ఆడండి", bot: "బాట్‌తో ఆడండి", online: "ఆన్‌లైన్ ఆడండి", bonus: "బోనస్ కాయిన్స్ కోసం ప్రకటన చూడండి", coins: "కాయిన్స్", settings: "సెట్టింగ్స్", langRow: "భాష", soundRow: "సౌండ్", aimRow: "ఎయిమ్ గైడ్ లైన్", homeRow: "లాబీకి వెళ్ళండి", turnSuffix: "వంతు", queenPot: "క్వీన్ పాట్ అయింది! మీ కాయిన్‌తో కవర్ చేయండి", queenReturn: "క్వీన్ కవర్ కాలేదు • మధ్యలోకి వచ్చింది" },
+  { code: "ta-IN", label: "🇮🇳 Tamil (தமிழ்)", offline: "ஆஃப்லைனில் விளையாடு", bot: "பாட்டுடன் விளையாடு", online: "ஆன்லைனில் விளையாடு", bonus: "போனஸ் காயின்களுக்கு விளம்பரம் பார்க்கவும்", coins: "காயின்கள்", settings: "அமைப்புகள்", langRow: "மொழி", soundRow: "ஒலி", aimRow: "எய்ம் வழிகாட்டி", homeRow: "முகப்புக்குச் செல்", turnSuffix: "முறை", queenPot: "குயின் பாட் ஆனது! உங்கள் காயினால் கவர் செய்யவும்", queenReturn: "குயின் கவர் ஆகவில்லை • மையத்திற்கு திரும்பியது" },
+  { code: "gu-IN", label: "🇮🇳 Gujarati (ગુજરાતી)", offline: "ઓફલાઇન રમો", bot: "બોટ સામે રમો", online: "ઓનલાઇન રમો", bonus: "બોનસ કોઈન્સ માટે જાહેરાત જુઓ", coins: "કોઈન્સ", settings: "સેટિંગ્સ", langRow: "ભાષા", soundRow: "અવાજ", aimRow: "એઈમ ગાઈડ લાઈન", homeRow: "લોબીમાં જાઓ", turnSuffix: "નો વારો", queenPot: "ક્વીન પોટેડ! તમારી ગોટીથી કવર કરો", queenReturn: "ક્વીન કવર થઈ નથી • મધ્યમાં પાછી" },
+  { code: "kn-IN", label: "🇮🇳 Kannada (ಕನ್ನಡ)", offline: "ಆಫ್‌ಲೈನ್ ಆಡಿ", bot: "ಬಾಟ್ ವಿರುದ್ಧ ಆಡಿ", online: "ಆನ್‌ಲೈನ್ ಆಡಿ", bonus: "ಬೋನಸ್ ನಾಣ್ಯಗಳಿಗಾಗಿ ಜಾಹೀರಾತು ನೋಡಿ", coins: "ನಾಣ್ಯಗಳು", settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", langRow: "ಭಾಷೆ", soundRow: "ಧ್ವನಿ", aimRow: "ಏಮ್ ಗೈಡ್ ಲೈನ್", homeRow: "ಲobbyಗೆ ಹಿಂತಿರುಗಿ", turnSuffix: "ಸರದಿ", queenPot: "ಕ್ವೀನ್ ಪಾಟ್ ಆಗಿದೆ! ನಿಮ್ಮ ಕಾಯಿನ್‌ನಿಂದ ಕವರ್ ಮಾಡಿ", queenReturn: "ಕ್ವೀನ್ ಕವರ್ ಆಗಿಲ್ಲ • ಮಧ್ಯಕ್ಕೆ ಮರಳಿದೆ" },
+  { code: "ml-IN", label: "🇮🇳 Malayalam (മലയാളം)", offline: "ഓഫ്‌ലൈൻ കളിക്കുക", bot: "ബോട്ടിനെതിരെ കളിക്കുക", online: "ഓൺലൈൻ കളിക്കുക", bonus: "ബോണസ് കോയിൻസിനായി പരസ്യം കാണുക", coins: "കോയിൻസ്", settings: "സെറ്റിംഗ്സ്", langRow: "ഭാഷ", soundRow: "ശബ്ദം", aimRow: "എയിം ഗൈഡ് ലൈൻ", homeRow: "ലോബിയിലേക്ക് മടങ്ങുക", turnSuffix: "ഊഴം", queenPot: "ക്വീൻ പോട്ടായി! നിങ്ങളുടെ കಾಯಿൻ കൊണ്ട് കവർ ചെയ്യുക", queenReturn: "ക്വീൻ കവർ ആയില്ല • മധ്യത്തിലേക്ക് മടങ്ങി" },
+  { code: "or-IN", label: "🇮🇳 Odia (ଓଡ଼ିଆ)", offline: "ଅଫଲାଇନ୍ ଖେଳନ୍ତୁ", bot: "ବଟ୍ ସହ ଖେଳନ୍ତୁ", online: "ଅନଲାଇନ୍ ଖେଳନ୍ତୁ", bonus: "ବୋନସ୍ କଏନ୍ ପାଇଁ ବିଜ୍ଞାପନ ଦେଖନ୍ତୁ", coins: "କଏନ୍", settings: "ସେଟିଂସ୍", langRow: "ଭାଷା", soundRow: "ଶବ୍ଦ", aimRow: "ଏମ୍ ଗାଇଡ୍ ଲାଇନ୍", homeRow: "ଲବିକୁ ଯାଆନ୍ତୁ", turnSuffix: "ପାଳି", queenPot: "କ୍ୱିନ୍ ପଟ୍ ହେଲା! ନିଜ ଗୁଟିରେ କଭର କରନ୍ତୁ", queenReturn: "କ୍ୱିନ୍ କଭର ହେଲାନି • ମଝିକୁ ଫେରିଲା" },
+  { code: "pa-IN", label: "🇮🇳 Punjabi (ਪੰਜਾਬੀ)", offline: "ਔਫਲਾਈਨ ਖੇਡੋ", bot: "ਬੋਟ ਨਾਲ ਖੇਡੋ", online: "ਔਨਲਾਈਨ ਖੇਡੋ", bonus: "ਬੋਨਸ ਸਿੱਕਿਆਂ ਲਈ ਵਿਗਿਆਪਨ ਦੇਖੋ", coins: "ਸਿੱਕੇ", settings: "ਸੈਟਿੰਗਾਂ", langRow: "ਭਾਸ਼ਾ", soundRow: "ਆਵਾਜ਼", aimRow: "ਏਮ ਗਾਈਡ ਲਾਈਨ", homeRow: "ਲੌਬੀ ਵਿੱਚ ਜਾਓ", turnSuffix: "ਦੀ ਵਾਰੀ", queenPot: "ਕੁਈਨ ਪੌਟ ਹੋਈ! ਆਪਣੀ ਗੋਟੀ ਨਾਲ ਕਵਰ ਕਰੋ", queenReturn: "ਕੁਈਨ ਕਵਰ ਨਹੀਂ ਹੋਈ • ਸੈਂਟਰ ਵਿੱਚ ਵਾਪਸ" },
+  { code: "as-IN", label: "🇮🇳 Assamese (অসমীয়া)", offline: "অফলাইন খেলক", bot: "বটৰ সৈতে খেলক", online: "অনলাইন খেলক", bonus: "বোনাছ কয়েন্সৰ বাবে বিজ্ঞাপন চাওক", coins: "কয়েন্স", settings: "ছেটিংছ", langRow: "ভাষা", soundRow: "শব্দ", aimRow: "এইম গাইড লাইন", homeRow: "লবীলৈ যাওক", turnSuffix: "ৰ পাল", queenPot: "কুইন পটেড! নিজৰ গুটিৰে কভাৰ কৰক", queenReturn: "কুইন কভাৰ নহ'ল • মাজলৈ ঘূৰি আহিল" },
+  { code: "mai-IN", label: "🇮🇳 Maithili (मैथिली)", offline: "ऑफलाइन खेलू", bot: "बॉट सँ खेलू", online: "ऑनलाइन खेलू", bonus: "बोनस कॉइन लेल विज्ञापन देखू", coins: "कॉइन", settings: "सेटिंग्स", langRow: "भाषा", soundRow: "आवाज", aimRow: "एम गाइड लाइन", homeRow: "लॉबी मे जाऊ", turnSuffix: "क बारी", queenPot: "क्वीन पॉटेड! अपन गोटी सँ कवर करू", queenReturn: "क्वीन कवर नहि भेल • सेंटर मे वापस" },
+  { code: "sat-IN", label: "🇮🇳 Santali (ᱥᱟᱱᱛᱟᱲᱤ)", offline: "ᱚᱯᱷᱞᱟᱭᱤᱱ ᱠᱷᱮᱞ ᱢᱮ", bot: "ᱵᱚᱴ ᱥᱟᱶ ᱠᱷᱮᱞ ᱢᱮ", online: "ᱚᱱᱞᱟᱭᱤᱱ ᱠᱷᱮᱞ ᱢᱮ", bonus: "ᱵᱚᱱᱟᱥ ᱠᱚᱭᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱵᱤᱜᱽᱭᱟᱯᱚᱱ ᱧᱮᱞ ᱢᱮ", coins: "ᱠᱚᱭᱤᱱ", settings: "ᱥᱮᱴᱤᱝᱥ", langRow: "ᱯᱟᱹᱨᱥᱤ", soundRow: "ᱥᱟᱰᱮ", aimRow: "ᱮᱢ ᱜᱟᱭᱤᱰ ᱞᱟᱭᱤᱱ", homeRow: "ᱞᱚᱵᱤ ᱛᱮ ᱪᱟᱞᱟᱜ ᱢᱮ", turnSuffix: "ᱟᱜ ᱢᱚᱲ", queenPot: "ᱠᱣᱤᱱ ᱯᱚᱴᱮᱫ! ᱟᱯᱱᱟᱨ ᱜᱩᱴᱤ ᱛᱮ ᱠᱚᱵᱷᱚᱨ ᱢᱮ", queenReturn: "ᱠᱣᱤᱱ ᱵᱟᱭ ᱠᱚᱵᱷᱚᱨ ᱞᱮᱱᱟ • ᱛᱟᱞᱟ ᱛᱮ ᱨᱩᱣᱟᱹᱲ" },
+  { code: "ks-IN", label: "🇮🇳 Kashmiri (کٲشُر)", offline: "آف لائن کھیٚیو", bot: "بوٹ سٟتؠ کھیٚیو", online: "آن لائن کھیٚیو", bonus: "بونس سِکن خٲطرٕ اِشتہار وُچھو", coins: "سِکہٕ", settings: "سیٹِنٛگز", langRow: "زَبان", soundRow: "آواز", aimRow: "ایم گائیڈ لایِن", homeRow: "لابی گژھِو", turnSuffix: "سُنٛد وارٕ", queenPot: "کوٗین پٲٹ گٔیہِ! پَنٕنہِ گوٗٹی سٟتؠ کَور کٔرِو", queenReturn: "کوٗین کَور نہٕ گٔیہِ • مَنٛزِ واپس" },
+  { code: "kok-IN", label: "🇮🇳 Konkani (कोंकणी)", offline: "ऑफलाइन खेळा", bot: "बॉट वांगडा खेळा", online: "ऑनलाइन खेळा", bonus: "बोनस कॉइन्स खातीर जाहिरात पळयात", coins: "कॉइन्स", settings: "सेटिंग्स", langRow: "भास", soundRow: "आवाज", aimRow: "एम गाईड लाईन", homeRow: "लॉबीक वचात", turnSuffix: "ची पाळी", queenPot: "क्वीन पॉटेड! आपले गोटीन कव्हर करात", queenReturn: "क्वीन कव्हर जाली ना • मध्यभागी परत" },
+  { code: "sd-IN", label: "🇮🇳 Sindhi (سنڌي)", offline: "آف لائن کيڏو", bot: "بوٽ سان کيڏو", online: "آن لائن کيڏو", bonus: "بونس سڪن لاءِ اشتهار ڏسو", coins: "سڪا", settings: "سيٽنگون", langRow: "ٻولي", soundRow: "آواز", aimRow: "ايم گائيڊ لائين", homeRow: "لابي ڏانهن وڃو", turnSuffix: "جي واري", queenPot: "ڪوئين پاٽ ٿي! پنهنجي ڳوٽي سان ڪور ڪريو", queenReturn: "ڪوئين ڪور نه ٿي • وچ ۾ واپس" },
+  { code: "doi-IN", label: "🇮🇳 Dogri (डोगरी)", offline: "ऑफलाइन खेड्डो", bot: "बॉट कन्नै खेड्डो", online: "ऑनलाइन खेड्डो", bonus: "बोनस सिक्के लेई इश्तेहार दिक्खो", coins: "सिक्के", settings: "सैटिंगां", langRow: "भाषा", soundRow: "आवाज", aimRow: "एम गाइड लाइन", homeRow: "लॉबी च जाओ", turnSuffix: "दी बारी", queenPot: "क्वीन पॉटेड! अपनी गोटी कन्नै कवर करो", queenReturn: "क्वीन कवर नेईं होई • सेंटर च वापस" },
+  { code: "mni-IN", label: "🇮🇳 Manipuri / Meitei (ꯃꯩꯇꯩꯂꯣꯟ)", offline: "ꯑꯣꯐꯂꯥꯏꯟ ꯁꯥꯟꯅꯕ", bot: "ꯕꯣꯠ ꯂꯣꯏꯅꯅ ꯁꯥꯟꯅꯕ", online: "ꯑꯣꯅꯂꯥꯏꯟ ꯁꯥꯟꯅꯕ", bonus: "ꯕꯣꯅꯁ ꯀꯣꯏꯟꯁꯀꯤꯗꯃꯛ ꯑꯦꯗ ꯌꯦꯡꯉꯨ", coins: "ꯀꯣꯏꯟꯁ", settings: "ꯁꯦꯇꯤꯡꯁ", langRow: "ꯂꯣꯟ", soundRow: "ꯃꯈꯣꯜ", aimRow: "ꯑꯦꯝ ꯒꯥꯏꯗ ꯂꯥꯏꯟ", homeRow: "ꯂꯣꯕꯤꯗ ꯍꯜꯂꯛꯄ", turnSuffix: "ꯒꯤ ꯃꯇꯝ", queenPot: "ꯀ꯭ꯋꯤꯟ ꯄꯣꯠ ꯇꯧꯔꯦ! ꯃꯁꯥꯒꯤ ꯒꯣꯇꯤꯅ ꯀꯚꯔ ꯇꯧꯕꯤꯌꯨ", queenReturn: "ꯀ꯭ꯋꯤꯟ ꯀꯚꯔ ꯇꯧꯗ꯭ꯔꯦ • ꯃꯌꯥꯏꯗ ꯍꯜꯂꯛꯂꯦ" },
+  { code: "brx-IN", label: "🇮🇳 Bodo (बड़ो)", offline: "अफलाइन गेले", bot: "बटजों गेले", online: "अनलाइन गेले", bonus: "बनास कयिननि थाखाय एड नाय", coins: "कयिन", settings: "सेथिं", langRow: "राव", soundRow: "सोर", aimRow: "एम गाइड लाइन", homeRow: "ल'बियाव थां", turnSuffix: "नि थाखो", queenPot: "क्विन पत जाबाय! गावनि गथियाजों कवर खालाम", queenReturn: "क्विन कवर जायाखै • गेजेराव फैफिनबाय" },
+  { code: "sa-IN", label: "🇮🇳 Sanskrit (संस्कृतम्)", offline: "ऑफलाइन क्रीडतु", bot: "बॉट सह क्रीडतु", online: "ऑनलाइन क्रीडतु", bonus: "बोनस कॉइन्स कृते विज्ञापनं पश्यतु", coins: "कॉइन्स", settings: "सेटिंग्स", langRow: "भाषा", soundRow: "ध्वनिः", aimRow: "एम गाइड लाइन", homeRow: "लॉबी प्रति गच्छतु", turnSuffix: "वारः", queenPot: "क्वीन पॉटेड! स्वगोट्या आच्छादयतु", queenReturn: "क्वीन न आच्छादिता • मध्यं प्रति" },
+  { code: "ne-IN", label: "🇮🇳 Nepali (नेपाली)", offline: "अफलाइन खेल्नुहोस्", bot: "बटसँग खेल्नुहोस्", online: "अनलाइन खेल्नुहोस्", bonus: "बोनस कोइन्सको लागि विज्ञापन हेर्नुहोस्", coins: "कोइन्स", settings: "सेटिङ्स", langRow: "भाषा", soundRow: "आवाज", aimRow: "एम गाइड लाइन", homeRow: "लबीमा जानुहोस्", turnSuffix: "को पालो", queenPot: "क्विन पट भयो! आफ्नै गोटीले कभर गर्नुहोस्", queenReturn: "क्विन कभर भएन • केन्द्रमा फर्कियो" },
+  { code: "ur-IN", label: "🇮🇳 Urdu (اردو)", offline: "آف لائن کھیلیں", bot: "بوٹ کے ساتھ کھیلیں", online: "آن لائن کھیلیں", bonus: "بونس کوائنز کے لیے اشتہار دیکھیں", coins: "کوائنز", settings: "سیٹنگز", langRow: "زبان", soundRow: "آواز", aimRow: "ایم گائیڈ لائن", homeRow: "لابی میں جائیں", turnSuffix: "کی باری", queenPot: "کوئین پاٹ ہوئی! اپنی گوٹی سے کور کریں", queenReturn: "کوئین کور نہیں ہوئی • سینٹر میں واپس" },
+  { code: "bho-IN", label: "🇮🇳 Bhojpuri (भोजपुरी)", offline: "ऑफलाइन खेलीं", bot: "बॉट संगे खेलीं", online: "ऑनलाइन खेलीं", bonus: "बोनस कॉइन खातिर विज्ञापन देखीं", coins: "कॉइन", settings: "सेटिंग्स", langRow: "भाषा", soundRow: "आवाज", aimRow: "एम गाइड लाइन", homeRow: "लॉबी में जाईं", turnSuffix: "के बारी", queenPot: "क्वीन पॉटेड! आपन गोटी से कवर करीं", queenReturn: "क्वीन कवर ना भइल • सेंटर में वापस" },
+  { code: "raj-IN", label: "🇮🇳 Rajasthani (राजस्थानी)", offline: "ऑफलाइन खेलो", bot: "बॉट सागे खेलो", online: "ऑनलाइन खेलो", bonus: "बोनस कॉइन सारू विज्ञापन देखो", coins: "कॉइन", settings: "सेटिंग्स", langRow: "बोली", soundRow: "आवाज", aimRow: "एम गाइड लाइन", homeRow: "लॉबी में जावो", turnSuffix: "री बारी", queenPot: "क्वीन पॉटेड! आपणी गोटी सूं कवर करो", queenReturn: "क्वीन कवर कोनी हुई • सेंटर में वापस" },
+  { code: "en-US", label: "🇺🇸 English (United States)", offline: "Play Offline", bot: "Play Vs Bot", online: "Play Online", bonus: "Watch Ad for Bonus Coins", coins: "Coins", settings: "Settings", langRow: "Language", soundRow: "Sound Effects", aimRow: "Aim Guide Line", homeRow: "Back to Lobby", turnSuffix: "Turn", queenPot: "Queen Potted! Cover with your coin", queenReturn: "Queen Not Covered • Returned to Center" },
+  { code: "en-GB", label: "🇬🇧 English (United Kingdom)", offline: "Play Offline", bot: "Play Vs Bot", online: "Play Online", bonus: "Watch Ad for Bonus Coins", coins: "Coins", settings: "Settings", langRow: "Language", soundRow: "Sound Effects", aimRow: "Aim Guide Line", homeRow: "Back to Lobby", turnSuffix: "Turn", queenPot: "Queen Potted! Cover with your coin", queenReturn: "Queen Not Covered • Returned to Center" },
+  { code: "es-ES", label: "🇪🇸 Spanish / Español (Spain & LatAm)", offline: "Jugar sin conexión", bot: "Jugar vs Bot", online: "Jugar en línea", bonus: "Ver anuncio por monedas extra", coins: "Monedas", settings: "Ajustes", langRow: "Idioma", soundRow: "Sonido", aimRow: "Guía de tiro", homeRow: "Volver al lobby", turnSuffix: "Turno", queenPot: "¡Reina embocada! Cúbrela con tu ficha", queenReturn: "Reina no cubierta • Vuelve al centro" },
+  { code: "fr-FR", label: "🇫🇷 French / Français (France & Canada)", offline: "Jouer hors ligne", bot: "Jouer vs Bot", online: "Jouer en ligne", bonus: "Voir une pub pour des pièces bonus", coins: "Pièces", settings: "Paramètres", langRow: "Langue", soundRow: "Son", aimRow: "Ligne de visée", homeRow: "Retour au lobby", turnSuffix: "Tour", queenPot: "Reine empochée ! Couvrez-la avec votre pion", queenReturn: "Reine non couverte • Retour au centre" },
+  { code: "de-DE", label: "🇩🇪 German / Deutsch (Germany, Austria, CH)", offline: "Offline spielen", bot: "Gegen Bot spielen", online: "Online spielen", bonus: "Werbung für Bonus-Münzen ansehen", coins: "Münzen", settings: "Einstellungen", langRow: "Sprache", soundRow: "Sound", aimRow: "Ziellinie", homeRow: "Zur Lobby", turnSuffix: "Zug", queenPot: "Dame versenkt! Mit eigenem Stein decken", queenReturn: "Dame nicht gedeckt • Zurück zur Mitte" },
+  { code: "pt-BR", label: "🇧🇷 Portuguese / Português (Brazil & Portugal)", offline: "Jogar Offline", bot: "Jogar vs Bot", online: "Jogar Online", bonus: "Ver anúncio por moedas bônus", coins: "Moedas", settings: "Configurações", langRow: "Idioma", soundRow: "Som", aimRow: "Linha de mira", homeRow: "Voltar ao lobby", turnSuffix: "Vez", queenPot: "Rainha encaçapada! Cubra com sua peça", queenReturn: "Rainha não coberta • Volta ao centro" },
+  { code: "ru-RU", label: "🇷🇺 Russian / Русский (Russia & CIS)", offline: "Играть офлайн", bot: "Играть против бота", online: "Играть онлайн", bonus: "Смотреть рекламу за бонусные монеты", coins: "Монеты", settings: "Настройки", langRow: "Язык", soundRow: "Звук", aimRow: "Линия прицела", homeRow: "В лобби", turnSuffix: "Ход", queenPot: "Королева забита! Накройте своей фишкой", queenReturn: "Королева не накрыта • Возврат в центр" },
+  { code: "zh-CN", label: "🇨🇳 Chinese / 中文 (China, Singapore, TW)", offline: "离线游玩", bot: "人机对战", online: "在线对战", bonus: "观看广告获取奖励金币", coins: "金币", settings: "设置", langRow: "语言", soundRow: "音效", aimRow: "瞄准辅助线", homeRow: "返回大厅", turnSuffix: "回合", queenPot: "红棋入袋！请用己方棋子掩护", queenReturn: "红棋未掩护 • 回到中心" },
+  { code: "ja-JP", label: "🇯🇵 Japanese / 日本語 (Japan)", offline: "オフラインで遊ぶ", bot: "ボットと対戦", online: "オンライン対戦", bonus: "広告を見てボーナスコイン獲得", coins: "コイン", settings: "設定", langRow: "言語", soundRow: "サウンド", aimRow: "エイムガイド", homeRow: "ロビーへ戻る", turnSuffix: "のターン", queenPot: "クイーンポケット！自分の駒でカバー", queenReturn: "クイーン未カバー • 中央へ戻ります" },
+  { code: "ko-KR", label: "🇰🇷 Korean / 한국어 (South Korea)", offline: "오프라인 플레이", bot: "봇과 대전", online: "온라인 플레이", bonus: "광고 보고 보너스 코인 받기", coins: "코인", settings: "설정", langRow: "언어", soundRow: "사운드", aimRow: "조준 가이드선", homeRow: "로비로 돌아가기", turnSuffix: "차례", queenPot: "퀸 포켓! 내 돌로 커버하세요", queenReturn: "퀸 미커버 • 중앙으로 복귀" },
+  { code: "ar-SA", label: "🇸🇦 Arabic / العربية (UAE, Saudi, MENA)", offline: "اللعب دون اتصال", bot: "اللعب ضد بوت", online: "اللعب أونلاين", bonus: "شاهد إعلانًا لعملات إضافية", coins: "عملات", settings: "الإعدادات", langRow: "اللغة", soundRow: "الصوت", aimRow: "خط التصويب", homeRow: "العودة للردهة", turnSuffix: "دور", queenPot: "تم إدخال الملكة! غطّها بقطعتك", queenReturn: "لم تُغطَّ الملكة • عادت للمركز" },
+  { code: "tr-TR", label: "🇹🇷 Turkish / Türkçe (Turkey)", offline: "Çevrimdışı Oyna", bot: "Bota Karşı Oyna", online: "Çevrimiçi Oyna", bonus: "Bonus Jeton İçin Reklam İzle", coins: "Jeton", settings: "Ayarlar", langRow: "Dil", soundRow: "Ses", aimRow: "Nişan Rehberi", homeRow: "Lobiye Dön", turnSuffix: "Sıra", queenPot: "Kraliçe girdi! Kendi taşınla kapat", queenReturn: "Kraliçe kapanmadı • Merkeze döndü" },
+  { code: "id-ID", label: "🇮🇩 Indonesian / Bahasa Indonesia", offline: "Main Offline", bot: "Main Vs Bot", online: "Main Online", bonus: "Tonton Iklan untuk Koin Bonus", coins: "Koin", settings: "Pengaturan", langRow: "Bahasa", soundRow: "Suara", aimRow: "Garis Bidik", homeRow: "Kembali ke Lobi", turnSuffix: "Giliran", queenPot: "Queen masuk! Tutup dengan kepingmu", queenReturn: "Queen belum ditutup • Kembali ke tengah" },
+  { code: "ms-MY", label: "🇲🇾 Malay / Bahasa Melayu (Malaysia & Brunei)", offline: "Main Luar Talian", bot: "Main Lawan Bot", online: "Main Dalam Talian", bonus: "Tonton Iklan untuk Syiling Bonus", coins: "Syiling", settings: "Tetapan", langRow: "Bahasa", soundRow: "Bunyi", aimRow: "Garis Sasaran", homeRow: "Kembali ke Lobi", turnSuffix: "Giliran", queenPot: "Queen masuk! Tutup dengan buah anda", queenReturn: "Queen tidak ditutup • Kembali ke tengah" },
+  { code: "th-TH", label: "🇹🇭 Thai / ไทย (Thailand)", offline: "เล่นออฟไลน์", bot: "เล่นกับบอท", online: "เล่นออนไลน์", bonus: "ดูโฆษณารับเหรียญโบนัส", coins: "เหรียญ", settings: "การตั้งค่า", langRow: "ภาษา", soundRow: "เสียง", aimRow: "เส้นเล็ง", homeRow: "กลับสู่ล็อบบี้", turnSuffix: "ตา", queenPot: "ควีนลงหลุม! ปิดด้วยตัวหมากของคุณ", queenReturn: "ควีนไม่ถูกปิด • กลับสู่จุดกึ่งกลาง" },
+  { code: "vi-VN", label: "🇻🇳 Vietnamese / Tiếng Việt (Vietnam)", offline: "Chơi Ngoại Tuyến", bot: "Chơi Với Bot", online: "Chơi Trực Tuyến", bonus: "Xem quảng cáo nhận xu thưởng", coins: "Xu", settings: "Cài đặt", langRow: "Ngôn ngữ", soundRow: "Âm thanh", aimRow: "Đường ngắm", homeRow: "Về sảnh", turnSuffix: "Lượt", queenPot: "Đã vào Hậu! Che bằng quân của bạn", queenReturn: "Chưa che Hậu • Về giữa bàn" },
+  { code: "tl-PH", label: "🇵🇭 Filipino / Tagalog (Philippines)", offline: "Maglaro Offline", bot: "Maglaro vs Bot", online: "Maglaro Online", bonus: "Manood ng Ad para sa Bonus Coins", coins: "Coins", settings: "Mga Setting", langRow: "Wika", soundRow: "Tunog", aimRow: "Aim Guide Line", homeRow: "Bumalik sa Lobby", turnSuffix: "Turn", queenPot: "Pumasok ang Queen! Takpan ng sariling piyesa", queenReturn: "Hindi natakpan ang Queen • Bumalik sa gitna" },
+  { code: "it-IT", label: "🇮🇹 Italian / Italiano (Italy)", offline: "Gioca Offline", bot: "Gioca vs Bot", online: "Gioca Online", bonus: "Guarda annuncio per monete bonus", coins: "Monete", settings: "Impostazioni", langRow: "Lingua", soundRow: "Audio", aimRow: "Linea di mira", homeRow: "Torna alla lobby", turnSuffix: "Turno", queenPot: "Regina imbucata! Coprila col tuo pezzo", queenReturn: "Regina non coperta • Torna al centro" },
+  { code: "nl-NL", label: "🇳🇱 Dutch / Nederlands (Netherlands & Belgium)", offline: "Offline Spelen", bot: "Speel tegen Bot", online: "Online Spelen", bonus: "Bekijk advertentie voor bonusmunten", coins: "Munten", settings: "Instellingen", langRow: "Taal", soundRow: "Geluid", aimRow: "Richtlijn", homeRow: "Terug naar lobby", turnSuffix: "Beurt", queenPot: "Koningin gepot! Dek met eigen schijf", queenReturn: "Koningin niet gedekt • Terug naar midden" },
+  { code: "sv-SE", label: "🇸🇪 Swedish / Svenska (Sweden)", offline: "Spela Offline", bot: "Spela mot Bot", online: "Spela Online", bonus: "Se annons för bonusmynt", coins: "Mynt", settings: "Inställningar", langRow: "Språk", soundRow: "Ljud", aimRow: "Sikteslinje", homeRow: "Till lobbyn", turnSuffix: "Tur", queenPot: "Drottning i hål! Täck med egen bricka", queenReturn: "Drottning ej täckt • Tillbaka till mitten" },
+  { code: "no-NO", label: "🇳🇴 Norwegian / Norsk (Norway)", offline: "Spill Frakoblet", bot: "Spill mot Bot", online: "Spill på Nett", bonus: "Se annonse for bonusmynter", coins: "Mynter", settings: "Innstillinger", langRow: "Språk", soundRow: "Lyd", aimRow: "Siktelinje", homeRow: "Tilbake til lobby", turnSuffix: "Tur", queenPot: "Dronning senket! Dekk med egen brikke", queenReturn: "Dronning ikke dekket • Tilbake til midten" },
+  { code: "da-DK", label: "🇩🇰 Danish / Dansk (Denmark)", offline: "Spil Offline", bot: "Spil mod Bot", online: "Spil Online", bonus: "Se annonce for bonusmønter", coins: "Mønter", settings: "Indstillinger", langRow: "Sprog", soundRow: "Lyd", aimRow: "Sigtelinje", homeRow: "Tilbage til lobby", turnSuffix: "Tur", queenPot: "Dronning i hul! Dæk med egen brik", queenReturn: "Dronning ikke dækket • Tilbage til midten" },
+  { code: "fi-FI", label: "🇫🇮 Finnish / Suomi (Finland)", offline: "Pelaa Offline", bot: "Pelaa Bottia Vastaan", online: "Pelaa Online", bonus: "Katso mainos bonuskolikoista", coins: "Kolikot", settings: "Asetukset", langRow: "Kieli", soundRow: "Ääni", aimRow: "Tähtäysviiva", homeRow: "Takaisin aulaan", turnSuffix: "Vuoro", queenPot: "Kuningatar pussiin! Peitä omalla nappulalla", queenReturn: "Kuningatar peittämättä • Takaisin keskelle" },
+  { code: "pl-PL", label: "🇵🇱 Polish / Polski (Poland)", offline: "Graj Offline", bot: "Graj z Botem", online: "Graj Online", bonus: "Obejrzyj reklamę po bonusowe monety", coins: "Monety", settings: "Ustawienia", langRow: "Język", soundRow: "Dźwięk", aimRow: "Linia celowania", homeRow: "Powrót do lobby", turnSuffix: "Tura", queenPot: "Królowa wbita! Zakryj swoim krążkiem", queenReturn: "Królowa niezakryta • Powrót na środek" },
+  { code: "uk-UA", label: "🇺🇦 Ukrainian / Українська (Ukraine)", offline: "Грати офлайн", bot: "Грати проти бота", online: "Грати онлайн", bonus: "Дивитись рекламу за бонусні монети", coins: "Монети", settings: "Налаштування", langRow: "Мова", soundRow: "Звук", aimRow: "Лінія прицілу", homeRow: "У лобі", turnSuffix: "Хід", queenPot: "Королеву забито! Накрийте своєю фішкою", queenReturn: "Королеву не накрито • Повернення в центр" },
+  { code: "el-GR", label: "🇬🇷 Greek / Ελληνικά (Greece & Cyprus)", offline: "Παιχνίδι Offline", bot: "Παίξε με Bot", online: "Παιχνίδι Online", bonus: "Δες διαφήμιση για μπόνους νομίσματα", coins: "Νομίσματα", settings: "Ρυθμίσεις", langRow: "Γλώσσα", soundRow: "Ήχος", aimRow: "Γραμμή στόχευσης", homeRow: "Επιστροφή στο λόμπι", turnSuffix: "Σειρά", queenPot: "Βασίλισσα σε τρύπα! Κάλυψε με δικό σου πιόνι", queenReturn: "Δεν καλύφθηκε • Επιστροφή στο κέντρο" },
+  { code: "he-IL", label: "🇮🇱 Hebrew / עברית (Israel)", offline: "שחק אופליין", bot: "שחק מול בוט", online: "שחק אונליין", bonus: "צפה בפרסומת למטבעות בונוס", coins: "מטבעות", settings: "הגדרות", langRow: "שפה", soundRow: "צליל", aimRow: "קו כיוון", homeRow: "חזרה ללובי", turnSuffix: "תור", queenPot: "מלכה נכנסה! כסה עם דיסקית שלך", queenReturn: "המלכה לא כוסתה • חזרה למרכז" },
+  { code: "fa-IR", label: "🇮🇷 Persian / فارسی (Iran & Afghanistan)", offline: "بازی آفلاین", bot: "بازی با ربات", online: "بازی آنلاین", bonus: "مشاهده تبلیغ برای سکه جایزه", coins: "سکه", settings: "تنظیمات", langRow: "زبان", soundRow: "صدا", aimRow: "خط نشانه", homeRow: "بازگشت به لابی", turnSuffix: "نوبت", queenPot: "ملکه رفت! با مهره خودتان بپوشانید", queenReturn: "ملکه کاور نشد • بازگشت به مرکز" },
+  { code: "sw-KE", label: "🇰🇪 Swahili / Kiswahili (Kenya, Tanzania, Uganda)", offline: "Cheza Offline", bot: "Cheza na Bot", online: "Cheza Online", bonus: "Tazama Tangazo upate Coins za Ziada", coins: "Coins", settings: "Mipangilio", langRow: "Lugha", soundRow: "Sauti", aimRow: "Mstari wa Kulenga", homeRow: "Rudi Lobby", turnSuffix: "Zamu", queenPot: "Queen imeingia! Funika na kete yako", queenReturn: "Queen haijafunikwa • Imerudi katikati" },
+  { code: "af-ZA", label: "🇿🇦 Afrikaans (South Africa)", offline: "Speel Offline", bot: "Speel teen Bot", online: "Speel Aanlyn", bonus: "Kyk advertensie vir bonusmunte", coins: "Munte", settings: "Instellings", langRow: "Taal", soundRow: "Klank", aimRow: "Miklyn", homeRow: "Terug na lobby", turnSuffix: "Beurt", queenPot: "Koningin ingesink! Bedek met jou skyf", queenReturn: "Koningin nie bedek nie • Terug na middel" },
+  { code: "zu-ZA", label: "🇿🇦 Zulu / isiZulu (South Africa)", offline: "Dlala Offline", bot: "Dlala ne-Bot", online: "Dlala Online", bonus: "Buka isikhangiso uthole ama-Coins ebhonasi", coins: "Ama-Coins", settings: "Izilungiselelo", langRow: "Ulimi", soundRow: "Umsindo", aimRow: "Umugqa Wokukhomba", homeRow: "Buyela e-Lobby", turnSuffix: "I-Turn", queenPot: "I-Queen ingene! Mboze ngeyakhó", queenReturn: "I-Queen ayimbozwanga • Ibuyele maphakathi" },
+  { code: "am-ET", label: "🇪🇹 Amharic / አማርኛ (Ethiopia)", offline: "ኦፍላይን ይጫወቱ", bot: "ከቦት ጋር ይጫወቱ", online: "ኦንላይን ይጫወቱ", bonus: "የቦነስ ሳንቲም ለማግኘት ማስታወቂያ ይመልከቱ", coins: "ሳንቲም", settings: "ቅንብሮች", langRow: "ቋንቋ", soundRow: "ድምጽ", aimRow: "የማነጣጠሪያ መስመር", homeRow: "ወደ ሎቢ ይመለሱ", turnSuffix: "ተራ", queenPot: "ኩዊን ገባች! በራስዎ ጠጠር ይሸፍኑ", queenReturn: "ኩዊን አልተሸፈነችም • ወደ መሃል ተመልሳለች" },
+  { code: "ro-RO", label: "🇷🇴 Romanian / Română (Romania & Moldova)", offline: "Joacă Offline", bot: "Joacă vs Bot", online: "Joacă Online", bonus: "Vezi reclamă pentru monede bonus", coins: "Monede", settings: "Setări", langRow: "Limbă", soundRow: "Sunet", aimRow: "Linie de țintire", homeRow: "Înapoi la lobby", turnSuffix: "Rând", queenPot: "Regină introdusă! Acoperă cu piesa ta", queenReturn: "Regină neacoperită • Înapoi la centru" },
+  { code: "hu-HU", label: "🇭🇺 Hungarian / Magyar (Hungary)", offline: "Offline játék", bot: "Játék Bot ellen", online: "Online játék", bonus: "Reklám nézése bónusz érmékért", coins: "Érmék", settings: "Beállítások", langRow: "Nyelv", soundRow: "Hang", aimRow: "Célzóvonal", homeRow: "Vissza a lobbiba", turnSuffix: "Kör", queenPot: "Királynő bent! Fedd le a saját korongoddal", queenReturn: "Királynő nincs lefedve • Vissza középre" },
+  { code: "cs-CZ", label: "🇨🇿 Czech / Čeština (Czechia)", offline: "Hrát offline", bot: "Hrát proti botovi", online: "Hrát online", bonus: "Sledovat reklamu pro bonusové mince", coins: "Mince", settings: "Nastavení", langRow: "Jazyk", soundRow: "Zvuk", aimRow: "Mířicí čára", homeRow: "Zpět do lobby", turnSuffix: "Tah", queenPot: "Královna v kapse! Zakryj svým kamenem", queenReturn: "Královna nezakryta • Zpět do středu" },
+  { code: "sk-SK", label: "🇸🇰 Slovak / Slovenčina (Slovakia)", offline: "Hrať offline", bot: "Hrať proti botovi", online: "Hrať online", bonus: "Pozrieť reklamu pre bonusové mince", coins: "Mince", settings: "Nastavenia", langRow: "Jazyk", soundRow: "Zvuk", aimRow: "Mieriaca čiara", homeRow: "Späť do lobby", turnSuffix: "Ťah", queenPot: "Kráľovná v košíku! Zakry svojím kameňom", queenReturn: "Kráľovná nezakrytá • Späť do stredu" },
+  { code: "bg-BG", label: "🇧🇬 Bulgarian / Български (Bulgaria)", offline: "Играй офлайн", bot: "Играй срещу бот", online: "Играй онлайн", bonus: "Гледай реклама за бонус монети", coins: "Монети", settings: "Настройки", langRow: "Език", soundRow: "Звук", aimRow: "Линия за прицелване", homeRow: "Към лобито", turnSuffix: "Ход", queenPot: "Дамата е вкарана! Покрий със своя пул", queenReturn: "Дамата не е покрита • Връща се в центъра" },
+  { code: "hr-HR", label: "🇭🇷 Croatian / Hrvatski (Croatia)", offline: "Igraj offline", bot: "Igraj protiv bota", online: "Igraj online", bonus: "Gledaj oglas za bonus novčiće", coins: "Novčići", settings: "Postavke", langRow: "Jezik", soundRow: "Zvuk", aimRow: "Linija ciljanja", homeRow: "Natrag u lobby", turnSuffix: "Potez", queenPot: "Kraljica ubačena! Pokrij svojim pločicama", queenReturn: "Kraljica nije pokrivena • Natrag u centar" },
+  { code: "sr-RS", label: "🇷🇸 Serbian / Српски (Serbia)", offline: "Играј офлајн", bot: "Играј против бота", online: "Играј онлајн", bonus: "Гледај рекламу за бонус новчиће", coins: "Новчићи", settings: "Подешавања", langRow: "Језик", soundRow: "Звук", aimRow: "Линија циљања", homeRow: "Назад у лоби", turnSuffix: "Потез", queenPot: "Краљица убачена! Покриј својом фигуром", queenReturn: "Краљица није покривена • Назад у центар" },
+  { code: "uk-OTHER", label: "🌍 Other World Languages (Global)", offline: "Play Offline", bot: "Play Vs Bot", online: "Play Online", bonus: "Watch Ad for Bonus Coins", coins: "Coins", settings: "Settings", langRow: "Language", soundRow: "Sound Effects", aimRow: "Aim Guide Line", homeRow: "Back to Lobby", turnSuffix: "Turn", queenPot: "Queen Potted! Cover with your coin", queenReturn: "Queen Not Covered • Returned to Center" }
+];
+
+let selectedLanguageCode = localStorage.getItem("i4pc_lang") || "hi-IN";
+
+function getActiveLanguagePack() {
+  return LANGUAGE_CATALOG.find((l) => l.code === selectedLanguageCode) || LANGUAGE_CATALOG[0];
+}
+
+function applyLanguageUI() {
+  const pack = getActiveLanguagePack();
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val) el.textContent = val;
+  };
+  setText("coinsLabelText", pack.coins);
+  setText("btnOfflineLabel", pack.offline);
+  setText("btnBotLabel", pack.bot);
+  setText("btnOnlineLabel", pack.online);
+  setText("bonusAdText", pack.bonus);
+  setText("settingsHeading", pack.settings);
+  setText("languageRowLabel", pack.langRow);
+  setText("soundRowLabel", pack.soundRow);
+  setText("aimRowLabel", pack.aimRow);
+  setText("homeRowLabel", pack.homeRow);
+}
+
+function initLanguageSelector() {
+  const sel = document.getElementById("languageSelect");
+  if (!sel) return;
+  sel.innerHTML = LANGUAGE_CATALOG.map(
+    (item) => `<option value="${item.code}">${item.label}</option>`
+  ).join("");
+  if (!LANGUAGE_CATALOG.some((item) => item.code === selectedLanguageCode)) {
+    selectedLanguageCode = "hi-IN";
+  }
+  sel.value = selectedLanguageCode;
+  sel.addEventListener("change", (e) => {
+    selectedLanguageCode = e.target.value;
+    localStorage.setItem("i4pc_lang", selectedLanguageCode);
+    applyLanguageUI();
+    updateHUD();
+    showToast(getActiveLanguagePack().label);
+  });
+  applyLanguageUI();
+}
 
 // ONLINE REALTIME ROOM SYNC STATE
 let onlineRoomRef = null;
@@ -1744,6 +1873,7 @@ function publishOnlineShot(sliderVal, vx, vz) {
     teamAGotiCount,
     teamBGotiCount,
     queenPendingCover,
+    queenOwnerTeam,
     queenCoveredTeam,
     updatedAt: Date.now()
   }).catch(() => {});
@@ -1763,6 +1893,7 @@ function applyRemoteOnlineTurnState(state) {
   if (typeof state.teamAGotiCount === "number") teamAGotiCount = state.teamAGotiCount;
   if (typeof state.teamBGotiCount === "number") teamBGotiCount = state.teamBGotiCount;
   queenPendingCover = Boolean(state.queenPendingCover);
+  queenOwnerTeam = state.queenOwnerTeam || null;
   queenCoveredTeam = state.queenCoveredTeam || null;
 
   const appliedSlider = positionStrikerOnBaseline(
@@ -1776,6 +1907,7 @@ function applyRemoteOnlineTurnState(state) {
   pocketedThisTurn = 0;
   pocketedCoinsThisTurn = [];
   opponentCoinPocketedThisTurn = false;
+  ownCoinPocketedThisTurn = false;
   foulThisTurn = false;
   queenPocketedThisTurn = false;
   strikerReady = false;
@@ -1964,8 +2096,10 @@ let teamBGotiCount = 0;
 let pocketedThisTurn = 0;
 let pocketedCoinsThisTurn = [];
 let opponentCoinPocketedThisTurn = false;
+let ownCoinPocketedThisTurn = false;
 let foulThisTurn = false;
 let queenPendingCover = false;
+let queenOwnerTeam = null; // "A" or "B" — jis team ne Queen pocket ki
 let queenPocketedThisTurn = false;
 let queenCoveredTeam = null; // "A" or "B" once Queen is potted and covered
 let toastTimer = null;
@@ -2100,7 +2234,17 @@ function isBotPlayer(idx) {
 
 function updateHUD() {
   const p = getPlayerConfig(currentPlayerIndex);
+  const pack = getActiveLanguagePack();
   syncSliderSide(currentPlayerIndex);
+
+  const leftAvatarEl = document.getElementById("leftAvatar");
+  const rightAvatarEl = document.getElementById("rightAvatar");
+  if (leftAvatarEl) {
+    leftAvatarEl.textContent = playerCount === 2 ? "1" : "1,3";
+  }
+  if (rightAvatarEl) {
+    rightAvatarEl.textContent = playerCount === 2 ? "2" : "2,4";
+  }
 
   if (gameMode === "online") {
     const p1Label = userAccount ? userAccount.shortLabel : "You (P1)";
@@ -2121,7 +2265,7 @@ function updateHUD() {
     document.getElementById("hint").textContent = `${p.name} Bot`;
   } else {
     document.getElementById("hint").textContent =
-      `${p.name} (${p.sideLabel})`;
+      `${p.name} (${p.sideLabel}) • ${pack.turnSuffix}`;
   }
 }
 
@@ -2766,38 +2910,53 @@ function enforceEightGotiCapWithoutQueen() {
   }
 }
 
-// Foul hone par sirf usi player/team ki apni goti (Team A -> white, Team B -> black) bahar aayegi
 function bringOneGotiToCenterOnStrikerFoul(activeTeam) {
-  const ownCoinType = activeTeam === "A" ? "white" : "black";
-  const penaltyPts = ownCoinType === "white" ? -20 : -10;
-
-  const ownTurnIdx = pocketedCoinsThisTurn.findIndex(
-    (entry) => entry.coin && entry.coin.type === ownCoinType && !entry.coin.active
-  );
-
-  if (ownTurnIdx !== -1) {
-    const entry = pocketedCoinsThisTurn[ownTurnIdx];
-    const coin = entry.coin;
-    if (entry.pts > 0) addTeamPoints(activeTeam, -entry.pts);
-    if (entry.gotiInc > 0) addTeamGotiCount(activeTeam, -entry.gotiInc);
-    returnCoinToCenterSpot(coin, 0);
-    pocketedCoinsThisTurn.splice(ownTurnIdx, 1);
-    pocketedThisTurn = Math.max(0, pocketedThisTurn - 1);
-    updateHUD();
+  if (pocketedCoinsThisTurn.length > 0) {
+    restoreCoinsPocketedBeforeFoul(activeTeam);
     return;
   }
 
-  const pocketedOwnCoin = objects.find((o) => !o.active && o.type === ownCoinType);
-  if (!pocketedOwnCoin) return;
+  const teamCoinType = activeTeam === "A" ? "white" : "black";
+  const pocketedTeamCoin = objects.find((o) => !o.active && o.type === teamCoinType);
+  if (!pocketedTeamCoin) return;
 
-  returnCoinToCenterSpot(pocketedOwnCoin, 0);
+  returnCoinToCenterSpot(pocketedTeamCoin, 0);
   addTeamGotiCount(activeTeam, -1);
-  addTeamPoints(activeTeam, penaltyPts);
+  addTeamPoints(activeTeam, teamCoinType === "white" ? -20 : -10);
   updateHUD();
 }
 
 function restoreCoinsPocketedBeforeFoul(activeTeam) {
-  bringOneGotiToCenterOnStrikerFoul(activeTeam);
+  if (!pocketedCoinsThisTurn.length) return;
+
+  for (let idx = 0; idx < pocketedCoinsThisTurn.length; idx++) {
+    const entry = pocketedCoinsThisTurn[idx];
+    const coin = entry.coin;
+    const ownerTeam = entry.ownerTeam || getCoinOwnerTeam(coin.type, activeTeam);
+
+    if (entry.pts > 0) {
+      addTeamPoints(ownerTeam, -entry.pts);
+    }
+
+    if (entry.gotiInc > 0) {
+      addTeamGotiCount(ownerTeam, -entry.gotiInc);
+    }
+
+    if (coin.type === "queen") {
+      queenPendingCover = false;
+      queenOwnerTeam = null;
+      queenPocketedThisTurn = false;
+      queenCoveredTeam = null;
+    }
+
+    returnCoinToCenterSpot(coin, idx);
+  }
+
+  pocketedCoinsThisTurn = [];
+  pocketedThisTurn = 0;
+  opponentCoinPocketedThisTurn = false;
+  ownCoinPocketedThisTurn = false;
+  updateHUD();
 }
 
 function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
@@ -2819,27 +2978,14 @@ function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
   return false;
 }
 
-// Bot sirf apni team ki goti (Team B / Bot -> black) ko aim karega
 function chooseBestBotShot(playerIdx) {
   const p = getPlayerConfig(playerIdx);
   const allCoins = objects.filter((o) => o.active && o.type !== "striker");
   if (allCoins.length === 0) return null;
 
-  const botCoinType = p.team === "A" ? "white" : "black";
-  const ownCoins = allCoins.filter((o) => o.type === botCoinType);
-  const queenCoins =
-    !queenPendingCover && queenCoveredTeam === null
-      ? allCoins.filter((o) => o.type === "queen")
-      : [];
-
-  let candidates = ownCoins;
-  if (queenPendingCover && ownCoins.length > 0) {
-    candidates = ownCoins;
-  } else if (ownCoins.length > 0 && queenCoins.length > 0) {
-    candidates = [...ownCoins, ...queenCoins];
-  } else if (ownCoins.length === 0) {
-    candidates = allCoins;
-  }
+  const nonQueenCoins = allCoins.filter((o) => o.type !== "queen");
+  const candidates =
+    queenPendingCover && nonQueenCoins.length > 0 ? nonQueenCoins : allCoins;
 
   let bestShot = null;
   let bestScore = -Infinity;
@@ -2900,8 +3046,8 @@ function chooseBestBotShot(playerIdx) {
           coinToPocketDist * 14 -
           strikerToCoinDist * 5;
 
-        if (coin.type === botCoinType) score += 25;
-        if (coin.type === "queen" && !queenPendingCover) score += 12;
+        if (coin.type === "queen" && !queenPendingCover) score += 18;
+        if (coin.type === "white") score += 6;
         if (blockedStriker) score -= 55;
         if (blockedPocket) score -= 45;
 
@@ -2960,6 +3106,7 @@ function scheduleBotTurnIfNeeded() {
     pocketedThisTurn = 0;
     pocketedCoinsThisTurn = [];
     opponentCoinPocketedThisTurn = false;
+    ownCoinPocketedThisTurn = false;
     foulThisTurn = false;
     queenPocketedThisTurn = false;
     strikerReady = false;
@@ -2997,8 +3144,10 @@ function setupBoard() {
   pocketedThisTurn = 0;
   pocketedCoinsThisTurn = [];
   opponentCoinPocketedThisTurn = false;
+  ownCoinPocketedThisTurn = false;
   foulThisTurn = false;
   queenPendingCover = false;
+  queenOwnerTeam = null;
   queenPocketedThisTurn = false;
   queenCoveredTeam = null;
 
@@ -3573,6 +3722,8 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   setupBoard();
 });
 
+initLanguageSelector();
+
 // DRAG & AIM SYSTEM
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -3611,6 +3762,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     pocketedThisTurn = 0;
     pocketedCoinsThisTurn = [];
     opponentCoinPocketedThisTurn = false;
+    ownCoinPocketedThisTurn = false;
     foulThisTurn = false;
     queenPocketedThisTurn = false;
     renderer.domElement.setPointerCapture(e.pointerId);
@@ -3810,7 +3962,7 @@ function updatePhysics() {
           bringOneGotiToCenterOnStrikerFoul(activeTeam);
           updateHUD();
           playPocketSound(true);
-          showToast(`${activePlayerName} FOUL! Apni 1 Goti Center Mein`, "#ff5544");
+          showToast(`${activePlayerName} FOUL! 1 Goti Center Mein`, "#ff5544");
         } else {
           o.active = false;
           startPocketDrop(o, p, true);
@@ -3830,6 +3982,7 @@ function updatePhysics() {
               opponentCoinPocketedThisTurn = true;
               showToast(`${activePlayerName}: White Goti (+1 ${getSideALabel()}) • Turn End`, "#ffe0a0");
             } else {
+              ownCoinPocketedThisTurn = true;
               showToast(`White +1 Goti (${getSideALabel()})`, "#f3f3f3");
             }
           } else if (o.type === "black") {
@@ -3841,14 +3994,16 @@ function updatePhysics() {
               opponentCoinPocketedThisTurn = true;
               showToast(`${activePlayerName}: Black Goti (+1 ${getSideBLabel()}) • Turn End`, "#ffe0a0");
             } else {
+              ownCoinPocketedThisTurn = true;
               showToast(`Black +1 Goti (${getSideBLabel()})`, "#ffe0a0");
             }
           } else if (o.type === "queen") {
             gotiInc = 1;
             addTeamGotiCount(activeTeam, gotiInc);
             queenPendingCover = true;
+            queenOwnerTeam = activeTeam;
             queenPocketedThisTurn = true;
-            showToast(`${activePlayerName}: Queen Potted! Cover it`, "#ff6680");
+            showToast(getActiveLanguagePack().queenPot, "#ff6680");
           }
 
           pocketedCoinsThisTurn.push({ coin: o, pts: earnedPts, gotiInc, ownerTeam: coinOwnerTeam });
@@ -3941,23 +4096,31 @@ function checkTurnEnd() {
   if (!anyMoving) {
     const curP = getPlayerConfig(currentPlayerIndex);
     const activeTeam = curP.team;
+    const pack = getActiveLanguagePack();
 
-    if (queenPendingCover) {
-      const nonQueenPocketed = queenPocketedThisTurn
-        ? pocketedThisTurn - 1
-        : pocketedThisTurn;
-
-      if (!foulThisTurn && nonQueenPocketed > 0) {
-        queenPendingCover = false;
-        queenCoveredTeam = activeTeam;
-        addTeamPoints(activeTeam, 50);
-        showToast(`${curP.name} Covered Queen!`, "#66ff99");
-      } else if (!queenPocketedThisTurn || foulThisTurn) {
-        queenPendingCover = false;
-        queenCoveredTeam = null;
-        addTeamGotiCount(activeTeam, -1);
-        returnQueenToCenter();
-        showToast("Queen Not Covered • Returned to Center", "#ff7766");
+    if (queenPendingCover && queenOwnerTeam) {
+      // Queen owner team ko cover ke liye chance milta hai:
+      // 1) Agar Queen issi shot mein pocket hui aur apni goti nahi aayi, to agle shot mein cover ka chance milega (center wapas nahi aayegi)
+      // 2) Agar queenOwnerTeam ki baari mein apni goti pocket ho gayi (bina foul), to Queen cover ho jayegi
+      // 3) Agar queenOwnerTeam ne foul kiya ya apni goti dale bina baari khatam kar di, to Queen center mein wapas aa jayegi
+      if (activeTeam === queenOwnerTeam) {
+        if (!foulThisTurn && ownCoinPocketedThisTurn) {
+          queenPendingCover = false;
+          queenOwnerTeam = null;
+          queenCoveredTeam = activeTeam;
+          addTeamPoints(activeTeam, 50);
+          showToast(`${curP.name} Covered Queen!`, "#66ff99");
+        } else if (foulThisTurn || (!queenPocketedThisTurn && !ownCoinPocketedThisTurn)) {
+          queenPendingCover = false;
+          queenOwnerTeam = null;
+          queenCoveredTeam = null;
+          addTeamGotiCount(activeTeam, -1);
+          returnQueenToCenter();
+          showToast(pack.queenReturn, "#ff7766");
+        } else if (queenPocketedThisTurn && !ownCoinPocketedThisTurn) {
+          // Queen abhi pocket hui hai — agle shot mein apni goti se cover karne ka chance dein
+          showToast(pack.queenPot, "#ffcc22");
+        }
       }
     }
 
@@ -3975,13 +4138,14 @@ function checkTurnEnd() {
     if (!keepTurn) {
       currentPlayerIndex = getNextPlayerIndex(currentPlayerIndex);
       const nextP = getPlayerConfig(currentPlayerIndex);
-      showToast(`${nextP.name} (${nextP.sideLabel}) Turn`, "#ffe0a0");
+      showToast(`${nextP.name} (${nextP.sideLabel}) ${pack.turnSuffix}`, "#ffe0a0");
     } else {
       showToast(`${curP.name} Bonus Turn!`, "#66ff99");
     }
 
     pocketedCoinsThisTurn = [];
     opponentCoinPocketedThisTurn = false;
+    ownCoinPocketedThisTurn = false;
     const nextSlider = positionStrikerOnBaseline(currentPlayerIndex, 0);
     slider.value = nextSlider;
     slider.disabled = isBotPlayer(currentPlayerIndex);
