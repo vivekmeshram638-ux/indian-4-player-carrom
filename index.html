@@ -2910,53 +2910,38 @@ function enforceEightGotiCapWithoutQueen() {
   }
 }
 
+// Foul hone par sirf usi player/team ki apni goti (Team A -> white, Team B -> black) bahar niklegi
 function bringOneGotiToCenterOnStrikerFoul(activeTeam) {
-  if (pocketedCoinsThisTurn.length > 0) {
-    restoreCoinsPocketedBeforeFoul(activeTeam);
+  const ownCoinType = activeTeam === "A" ? "white" : "black";
+  const penaltyPts = ownCoinType === "white" ? -20 : -10;
+
+  const ownTurnIdx = pocketedCoinsThisTurn.findIndex(
+    (entry) => entry.coin && entry.coin.type === ownCoinType && !entry.coin.active
+  );
+
+  if (ownTurnIdx !== -1) {
+    const entry = pocketedCoinsThisTurn[ownTurnIdx];
+    const coin = entry.coin;
+    if (entry.pts > 0) addTeamPoints(activeTeam, -entry.pts);
+    if (entry.gotiInc > 0) addTeamGotiCount(activeTeam, -entry.gotiInc);
+    returnCoinToCenterSpot(coin, 0);
+    pocketedCoinsThisTurn.splice(ownTurnIdx, 1);
+    pocketedThisTurn = Math.max(0, pocketedThisTurn - 1);
+    updateHUD();
     return;
   }
 
-  const teamCoinType = activeTeam === "A" ? "white" : "black";
-  const pocketedTeamCoin = objects.find((o) => !o.active && o.type === teamCoinType);
-  if (!pocketedTeamCoin) return;
+  const pocketedOwnCoin = objects.find((o) => !o.active && o.type === ownCoinType);
+  if (!pocketedOwnCoin) return;
 
-  returnCoinToCenterSpot(pocketedTeamCoin, 0);
+  returnCoinToCenterSpot(pocketedOwnCoin, 0);
   addTeamGotiCount(activeTeam, -1);
-  addTeamPoints(activeTeam, teamCoinType === "white" ? -20 : -10);
+  addTeamPoints(activeTeam, penaltyPts);
   updateHUD();
 }
 
 function restoreCoinsPocketedBeforeFoul(activeTeam) {
-  if (!pocketedCoinsThisTurn.length) return;
-
-  for (let idx = 0; idx < pocketedCoinsThisTurn.length; idx++) {
-    const entry = pocketedCoinsThisTurn[idx];
-    const coin = entry.coin;
-    const ownerTeam = entry.ownerTeam || getCoinOwnerTeam(coin.type, activeTeam);
-
-    if (entry.pts > 0) {
-      addTeamPoints(ownerTeam, -entry.pts);
-    }
-
-    if (entry.gotiInc > 0) {
-      addTeamGotiCount(ownerTeam, -entry.gotiInc);
-    }
-
-    if (coin.type === "queen") {
-      queenPendingCover = false;
-      queenOwnerTeam = null;
-      queenPocketedThisTurn = false;
-      queenCoveredTeam = null;
-    }
-
-    returnCoinToCenterSpot(coin, idx);
-  }
-
-  pocketedCoinsThisTurn = [];
-  pocketedThisTurn = 0;
-  opponentCoinPocketedThisTurn = false;
-  ownCoinPocketedThisTurn = false;
-  updateHUD();
+  bringOneGotiToCenterOnStrikerFoul(activeTeam);
 }
 
 function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
@@ -2978,14 +2963,27 @@ function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
   return false;
 }
 
+// Bot sirf apni team ki goti (Team B / Bot -> black) ko aim karega
 function chooseBestBotShot(playerIdx) {
   const p = getPlayerConfig(playerIdx);
   const allCoins = objects.filter((o) => o.active && o.type !== "striker");
   if (allCoins.length === 0) return null;
 
-  const nonQueenCoins = allCoins.filter((o) => o.type !== "queen");
-  const candidates =
-    queenPendingCover && nonQueenCoins.length > 0 ? nonQueenCoins : allCoins;
+  const botCoinType = p.team === "A" ? "white" : "black";
+  const ownCoins = allCoins.filter((o) => o.type === botCoinType);
+  const queenCoins =
+    !queenPendingCover && queenCoveredTeam === null
+      ? allCoins.filter((o) => o.type === "queen")
+      : [];
+
+  let candidates = ownCoins;
+  if (queenPendingCover && ownCoins.length > 0) {
+    candidates = ownCoins;
+  } else if (ownCoins.length > 0 && queenCoins.length > 0) {
+    candidates = [...ownCoins, ...queenCoins];
+  } else if (ownCoins.length === 0) {
+    candidates = allCoins;
+  }
 
   let bestShot = null;
   let bestScore = -Infinity;
@@ -3046,8 +3044,8 @@ function chooseBestBotShot(playerIdx) {
           coinToPocketDist * 14 -
           strikerToCoinDist * 5;
 
-        if (coin.type === "queen" && !queenPendingCover) score += 18;
-        if (coin.type === "white") score += 6;
+        if (coin.type === botCoinType) score += 25;
+        if (coin.type === "queen" && !queenPendingCover) score += 12;
         if (blockedStriker) score -= 55;
         if (blockedPocket) score -= 45;
 
@@ -3962,7 +3960,7 @@ function updatePhysics() {
           bringOneGotiToCenterOnStrikerFoul(activeTeam);
           updateHUD();
           playPocketSound(true);
-          showToast(`${activePlayerName} FOUL! 1 Goti Center Mein`, "#ff5544");
+          showToast(`${activePlayerName} FOUL! Apni 1 Goti Center Mein`, "#ff5544");
         } else {
           o.active = false;
           startPocketDrop(o, p, true);
@@ -4099,10 +4097,6 @@ function checkTurnEnd() {
     const pack = getActiveLanguagePack();
 
     if (queenPendingCover && queenOwnerTeam) {
-      // Queen owner team ko cover ke liye chance milta hai:
-      // 1) Agar Queen issi shot mein pocket hui aur apni goti nahi aayi, to agle shot mein cover ka chance milega (center wapas nahi aayegi)
-      // 2) Agar queenOwnerTeam ki baari mein apni goti pocket ho gayi (bina foul), to Queen cover ho jayegi
-      // 3) Agar queenOwnerTeam ne foul kiya ya apni goti dale bina baari khatam kar di, to Queen center mein wapas aa jayegi
       if (activeTeam === queenOwnerTeam) {
         if (!foulThisTurn && ownCoinPocketedThisTurn) {
           queenPendingCover = false;
@@ -4118,7 +4112,6 @@ function checkTurnEnd() {
           returnQueenToCenter();
           showToast(pack.queenReturn, "#ff7766");
         } else if (queenPocketedThisTurn && !ownCoinPocketedThisTurn) {
-          // Queen abhi pocket hui hai — agle shot mein apni goti se cover karne ka chance dein
           showToast(pack.queenPot, "#ffcc22");
         }
       }
