@@ -1033,7 +1033,7 @@ canvas {
     </p>
 
     <button type="button" class="choice-btn-2p" id="choose2PlayersBtn">
-      <span>2 Players (P1 vs P2)</span>
+      <span>2 Players (1 vs 2)</span>
       <span class="mode-tag">1v1</span>
     </button>
 
@@ -1249,7 +1249,7 @@ canvas {
 
 <!-- 4-SIDE SLIDER CONTROLS -->
 <div id="controls" class="side-bottom">
-  <div id="hint">P1 (Neeche): Slider se set karein!</div>
+  <div id="hint">1 (Neeche): Slider se set karein!</div>
   <input type="range" id="baselineSlider" min="-2.385" max="2.385" step="0.045" value="0">
 </div>
 
@@ -1921,19 +1921,19 @@ if (firebaseAuth) {
 // 4-PLAYER SIDES ON FIXED BOARD:
 // Side A (1 & 3): White gotiyan hamesha Team A ki hain
 // Side B (2 & 4): Black gotiyan hamesha Team B ki hain
-// 2P Singles (Aamne-Saamne): P1 (Neeche, White) vs P2 (Upar, Black)
+// 2P Singles (Aamne-Saamne): 1 (Neeche, White) vs 2 (Upar, Black)
 const PLAYERS = [
-  { id: 0, name: "P1", sideLabel: "Neeche", sideClass: "side-bottom", team: "A", axis: "x", fixedVal:  S(3.26), dir:  1 },
-  { id: 1, name: "P2", sideLabel: "Right",  sideClass: "side-right",  team: "B", axis: "z", fixedVal:  S(3.26), dir: -1 },
-  { id: 2, name: "P3", sideLabel: "Upar",   sideClass: "side-top",    team: "A", axis: "x", fixedVal: -S(3.26), dir:  1 },
-  { id: 3, name: "P4", sideLabel: "Left",   sideClass: "side-left",   team: "B", axis: "z", fixedVal: -S(3.26), dir: -1 }
+  { id: 0, name: "1", sideLabel: "Neeche", sideClass: "side-bottom", team: "A", axis: "x", fixedVal:  S(3.26), dir:  1 },
+  { id: 1, name: "2", sideLabel: "Right",  sideClass: "side-right",  team: "B", axis: "z", fixedVal:  S(3.26), dir: -1 },
+  { id: 2, name: "3", sideLabel: "Upar",   sideClass: "side-top",    team: "A", axis: "x", fixedVal: -S(3.26), dir:  1 },
+  { id: 3, name: "4", sideLabel: "Left",   sideClass: "side-left",   team: "B", axis: "z", fixedVal: -S(3.26), dir: -1 }
 ];
 
 function getPlayerConfig(playerIdx) {
   if (playerCount === 2 && playerIdx === 1) {
     return {
       id: 1,
-      name: "P2",
+      name: "2",
       sideLabel: "Upar",
       sideClass: "side-top",
       team: "B",
@@ -1981,11 +1981,11 @@ slider.max = sliderMaxSpan;
 slider.step = sliderStep;
 
 function getSideALabel() {
-  return playerCount === 4 ? "1 & 3 (White)" : "P1 (White)";
+  return playerCount === 4 ? "1 & 3 (White)" : "1 (White)";
 }
 
 function getSideBLabel() {
-  return playerCount === 4 ? "2 & 4 (Black)" : "P2 (Black)";
+  return playerCount === 4 ? "2 & 4 (Black)" : "2 (Black)";
 }
 
 function getNextPlayerIndex(fromIdx) {
@@ -2102,10 +2102,19 @@ function updateHUD() {
   const p = getPlayerConfig(currentPlayerIndex);
   syncSliderSide(currentPlayerIndex);
 
+  const leftAvatarEl = document.getElementById("leftAvatar");
+  const rightAvatarEl = document.getElementById("rightAvatar");
+  if (leftAvatarEl) {
+    leftAvatarEl.textContent = playerCount === 2 ? "1" : "1,3";
+  }
+  if (rightAvatarEl) {
+    rightAvatarEl.textContent = playerCount === 2 ? "2" : "2,4";
+  }
+
   if (gameMode === "online") {
-    const p1Label = userAccount ? userAccount.shortLabel : "You (P1)";
-    document.getElementById("leftName").textContent = playerCount === 4 ? `${p1Label} & P3` : p1Label;
-    document.getElementById("rightName").textContent = playerCount === 4 ? "Opp (P2,P4)" : "Opponent (P2)";
+    const p1Label = userAccount ? userAccount.shortLabel : "You (1)";
+    document.getElementById("leftName").textContent = playerCount === 4 ? `${p1Label} & 3` : p1Label;
+    document.getElementById("rightName").textContent = playerCount === 4 ? "Opp (2,4)" : "Opponent (2)";
   } else {
     document.getElementById("leftName").textContent = getSideALabel();
     document.getElementById("rightName").textContent = getSideBLabel();
