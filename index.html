@@ -770,6 +770,12 @@ canvas {
   color: #fff8e6;
 }
 
+.score-target-num {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d7c3a3;
+}
+
 .mini-puck {
   width: 14px;
   height: 14px;
@@ -986,7 +992,7 @@ canvas {
   <div class="lobby-footer">Indian 4 Player Carrom • 1st & 2nd King Ready</div>
 </div>
 
-<!-- SELECT MODE POPUP (MATCHING FIRST PIC STYLE) -->
+<!-- SELECT MODE POPUP -->
 <div id="selectModeModal">
   <div class="select-mode-card">
     <div class="panel-header">
@@ -1056,7 +1062,7 @@ canvas {
   </div>
 </div>
 
-<!-- ACCOUNT SIGN-IN MODAL (GOOGLE, FACEBOOK, MOBILE NO.) -->
+<!-- ACCOUNT SIGN-IN MODAL -->
 <div id="authModal">
   <div class="panel-card">
     <div class="panel-header">
@@ -1096,7 +1102,7 @@ canvas {
   </div>
 </div>
 
-<!-- ONLINE LOBBY MODAL (ROOM + FRIENDS + WORLD LOBBY) -->
+<!-- ONLINE LOBBY MODAL -->
 <div id="onlineModal">
   <div class="panel-card">
     <div class="panel-header">
@@ -1117,7 +1123,6 @@ canvas {
       <button type="button" class="online-tab-btn" data-otab="world">World</button>
     </div>
 
-    <!-- TAB 1: ROOM -->
     <div id="onlineTabRoom">
       <p style="font-size:12px; color:#e6cfa8; margin-bottom:8px;">
         Room code daalein ya quick room select karein:
@@ -1133,7 +1138,6 @@ canvas {
       <button type="button" class="secondary-btn" id="modalBonusAdBtn">Watch Ad for +250 Bonus Coins</button>
     </div>
 
-    <!-- TAB 2: FRIENDS LIST & DISTANCE FRIENDS INVITE -->
     <div id="onlineTabFriends" style="display:none;">
       <p style="font-size:11.5px; color:#e6cfa8; margin-bottom:6px;">
         Dost ka Player ID / Name daal kar jodein ya invite karein:
@@ -1148,7 +1152,6 @@ canvas {
       <div class="social-list" id="friendsListContainer" style="max-height:105px;"></div>
     </div>
 
-    <!-- TAB 3: WORLD PLAYERS (RANDOM INVITE & FRIEND REQUEST) -->
     <div id="onlineTabWorld" style="display:none;">
       <p style="font-size:11.5px; color:#e6cfa8; margin-bottom:6px;">
         Random online players ko invite karein ya friend request bhejein:
@@ -1213,7 +1216,7 @@ canvas {
   </div>
 </div>
 
-<!-- IN-GAME TOP HUD (ONLY PLAYER CARDS & GOTI COUNT) -->
+<!-- IN-GAME TOP HUD -->
 <div id="gameHud">
   <div class="player-cards-row">
     <div class="p-card active" id="cardLeft">
@@ -1221,8 +1224,9 @@ canvas {
       <div class="avatar-box" id="leftAvatar">1,3</div>
       <div class="p-name" id="leftName">1 & 3 (White)</div>
       <div class="p-score-row">
-        <span class="mini-puck" style="background:#ffffff; border:1.5px solid #e6e6e6; box-shadow:0 0 4px rgba(255,255,255,0.6);"></span>
+        <span class="mini-puck" id="leftMiniPuck" style="background:#ffffff; border:1.5px solid #e6e6e6; box-shadow:0 0 4px rgba(255,255,255,0.6);"></span>
         <span class="goti-count-num" id="leftGotiCount">0</span>
+        <span class="score-target-num" id="leftTargetSuffix" style="display:none;">/180</span>
       </div>
     </div>
 
@@ -1232,7 +1236,8 @@ canvas {
       <div class="p-name" id="rightName">2 & 4 (Black)</div>
       <div class="p-score-row">
         <span class="goti-count-num" id="rightGotiCount">0</span>
-        <span class="mini-puck" style="background:#0a0a0a; border:1.5px solid #888;"></span>
+        <span class="score-target-num" id="rightTargetSuffix" style="display:none;">/180</span>
+        <span class="mini-puck" id="rightMiniPuck" style="background:#0a0a0a; border:1.5px solid #888;"></span>
       </div>
     </div>
   </div>
@@ -1283,7 +1288,6 @@ const BOARD_SCALE = 0.9;
 const S = (v) => v * BOARD_SCALE;
 
 // FIREBASE CONFIG FOR "indian-4-player-carrom"
-// Replace apiKey, authDomain, projectId, and appId from Firebase Console > Project settings > Your apps
 const FIREBASE_CONFIG = {
   useRealFirebase: true,
   apiKey: "AIzaSyBwNefnbpu7OrqwlvJXuq0moMmiuPo4JZ4",
@@ -1324,6 +1328,10 @@ const MONETIZATION_CONFIG = {
 };
 
 // GAME MODES: "offline" | "bot" | "online"
+// 1) "Disc Pool" -> Bina Queen ke, normal
+// 2) "Freestyle Disc Pool" -> Bina Queen ke, Black=10, White=20, koi bhi goti, score 0/180, puck hidden
+// 3) "Carrom" -> Queen ke saath, 1st jaisa normal
+// 4) "Freestyle Carrom" -> Queen (50 pts) ke saath, Black=10, White=20, koi bhi goti, score 0/180, puck hidden
 let gameMode = "offline";
 let selectedSubMode = "Carrom";
 let pendingModeForChoice = "offline";
@@ -1335,6 +1343,32 @@ let botTimer = null;
 let onlineMatchTimer = null;
 let adCountdownTimer = null;
 let winnerModalTimer = null;
+
+const FREESTYLE_TARGET_SCORE = 180;
+
+function hasQueenInSubMode() {
+  return selectedSubMode === "Carrom" || selectedSubMode === "Freestyle Carrom";
+}
+
+function usesPointCounterHUD() {
+  return selectedSubMode === "Freestyle Disc Pool" || selectedSubMode === "Freestyle Carrom";
+}
+
+function allowsAnyCoinPocket() {
+  return usesPointCounterHUD();
+}
+
+function getWhiteCoinPoints() {
+  return 20;
+}
+
+function getBlackCoinPoints() {
+  return 10;
+}
+
+function getQueenCoinPoints() {
+  return 50;
+}
 
 // LANGUAGE SYSTEM (ALL INDIAN LANGUAGES + ALL COUNTRIES' LANGUAGES)
 const LANGUAGE_CATALOG = [
@@ -1454,7 +1488,7 @@ let onlineRoomRef = null;
 let onlineRoomListener = null;
 let lastAppliedShotId = null;
 
-// SOCIAL & VOICE CHAT STATE (FRIENDS, WORLD LOBBY, WEBRTC MIC)
+// SOCIAL & VOICE CHAT STATE
 let myShortCode = localStorage.getItem("i4pc_short_code");
 if (!myShortCode) {
   myShortCode = "I4PC-" + String(Math.floor(1000 + Math.random() * 9000));
@@ -2050,10 +2084,7 @@ if (firebaseAuth) {
   });
 }
 
-// 4-PLAYER SIDES ON FIXED BOARD:
-// Side A (1 & 3): White gotiyan hamesha Team A ki hain
-// Side B (2 & 4): Black gotiyan hamesha Team B ki hain
-// 2P Singles (Aamne-Saamne): P1 (Neeche, White) vs P2 (Upar, Black)
+// 4-PLAYER SIDES ON FIXED BOARD
 const PLAYERS = [
   { id: 0, name: "P1", sideLabel: "Neeche", sideClass: "side-bottom", team: "A", axis: "x", fixedVal:  S(3.26), dir:  1 },
   { id: 1, name: "P2", sideLabel: "Right",  sideClass: "side-right",  team: "B", axis: "z", fixedVal:  S(3.26), dir: -1 },
@@ -2099,9 +2130,9 @@ let opponentCoinPocketedThisTurn = false;
 let ownCoinPocketedThisTurn = false;
 let foulThisTurn = false;
 let queenPendingCover = false;
-let queenOwnerTeam = null; // "A" or "B" — jis team ne Queen pocket ki
+let queenOwnerTeam = null;
 let queenPocketedThisTurn = false;
-let queenCoveredTeam = null; // "A" or "B" once Queen is potted and covered
+let queenCoveredTeam = null;
 let toastTimer = null;
 
 let droppingCoins = [];
@@ -2135,7 +2166,7 @@ function syncSliderSide(playerIdx) {
   }
 }
 
-// REALISTIC CARROM SOUND ENGINE (COIN CLACK, WOOD RAIL, POCKET DROP)
+// REALISTIC CARROM SOUND ENGINE
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 
@@ -2255,8 +2286,25 @@ function updateHUD() {
     document.getElementById("rightName").textContent = getSideBLabel();
   }
 
-  document.getElementById("leftGotiCount").textContent = teamAGotiCount;
-  document.getElementById("rightGotiCount").textContent = teamBGotiCount;
+  const pointMode = usesPointCounterHUD();
+  document.getElementById("leftGotiCount").textContent = pointMode ? teamAScore : teamAGotiCount;
+  document.getElementById("rightGotiCount").textContent = pointMode ? teamBScore : teamBGotiCount;
+
+  const leftSuffix = document.getElementById("leftTargetSuffix");
+  const rightSuffix = document.getElementById("rightTargetSuffix");
+  if (leftSuffix && rightSuffix) {
+    const disp = pointMode ? "inline" : "none";
+    leftSuffix.style.display = disp;
+    rightSuffix.style.display = disp;
+  }
+
+  const leftPuck = document.getElementById("leftMiniPuck");
+  const rightPuck = document.getElementById("rightMiniPuck");
+  if (leftPuck && rightPuck) {
+    const puckDisp = pointMode ? "none" : "inline-block";
+    leftPuck.style.display = puckDisp;
+    rightPuck.style.display = puckDisp;
+  }
 
   document.getElementById("cardLeft").classList.toggle("active", p.team === "A");
   document.getElementById("cardRight").classList.toggle("active", p.team === "B");
@@ -2841,7 +2889,7 @@ function positionStrikerOnBaseline(playerIdx, desiredSliderVal = 0) {
 }
 
 function returnQueenToCenter() {
-  if (!queenObj) return;
+  if (!queenObj || !hasQueenInSubMode()) return;
   queenObj.active = true;
   queenObj.vx = 0;
   queenObj.vz = 0;
@@ -2870,12 +2918,13 @@ function returnCoinToCenterSpot(coin, offsetIndex = 0) {
 }
 
 function enforceEightGotiCapWithoutQueen() {
+  if (!hasQueenInSubMode()) return;
   let triggeredNinthWithoutQueenFoul = false;
   let centerIdx = 0;
 
   const teamConfigs = [
-    { team: "A", coinType: "white", getCount: () => teamAGotiCount, setCount: (v) => { teamAGotiCount = v; }, getScore: () => teamAScore, setScore: (v) => { teamAScore = v; }, ptsPerCoin: 20 },
-    { team: "B", coinType: "black", getCount: () => teamBGotiCount, setCount: (v) => { teamBGotiCount = v; }, getScore: () => teamBScore, setScore: (v) => { teamBScore = v; }, ptsPerCoin: 10 }
+    { team: "A", coinType: "white", getCount: () => teamAGotiCount, setCount: (v) => { teamAGotiCount = v; }, getScore: () => teamAScore, setScore: (v) => { teamAScore = v; }, ptsPerCoin: getWhiteCoinPoints() },
+    { team: "B", coinType: "black", getCount: () => teamBGotiCount, setCount: (v) => { teamBGotiCount = v; }, getScore: () => teamBScore, setScore: (v) => { teamBScore = v; }, ptsPerCoin: getBlackCoinPoints() }
   ];
 
   for (const cfg of teamConfigs) {
@@ -2910,10 +2959,9 @@ function enforceEightGotiCapWithoutQueen() {
   }
 }
 
-// Foul hone par sirf usi player/team ki apni goti (Team A -> white, Team B -> black) bahar niklegi
 function bringOneGotiToCenterOnStrikerFoul(activeTeam) {
   const ownCoinType = activeTeam === "A" ? "white" : "black";
-  const penaltyPts = ownCoinType === "white" ? -20 : -10;
+  const penaltyPts = ownCoinType === "white" ? -getWhiteCoinPoints() : -getBlackCoinPoints();
 
   const ownTurnIdx = pocketedCoinsThisTurn.findIndex(
     (entry) => entry.coin && entry.coin.type === ownCoinType && !entry.coin.active
@@ -2940,10 +2988,6 @@ function bringOneGotiToCenterOnStrikerFoul(activeTeam) {
   updateHUD();
 }
 
-function restoreCoinsPocketedBeforeFoul(activeTeam) {
-  bringOneGotiToCenterOnStrikerFoul(activeTeam);
-}
-
 function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
   const abx = bx - ax;
   const abz = bz - az;
@@ -2963,7 +3007,6 @@ function isPathObstructed(ax, az, bx, bz, ignoreCoin, clearanceRadius) {
   return false;
 }
 
-// Bot sirf apni team ki goti (Team B / Bot -> black) ko aim karega
 function chooseBestBotShot(playerIdx) {
   const p = getPlayerConfig(playerIdx);
   const allCoins = objects.filter((o) => o.active && o.type !== "striker");
@@ -2972,7 +3015,7 @@ function chooseBestBotShot(playerIdx) {
   const botCoinType = p.team === "A" ? "white" : "black";
   const ownCoins = allCoins.filter((o) => o.type === botCoinType);
   const queenCoins =
-    !queenPendingCover && queenCoveredTeam === null
+    hasQueenInSubMode() && !queenPendingCover && queenCoveredTeam === null
       ? allCoins.filter((o) => o.type === "queen")
       : [];
 
@@ -3113,7 +3156,7 @@ function scheduleBotTurnIfNeeded() {
   }, 850);
 }
 
-// FULL 19-COIN CARROM HEXAGONAL RACK (9 WHITE + 9 BLACK + 1 QUEEN)
+// BOARD SETUP
 function setupBoard() {
   clearTimeout(botTimer);
   clearWinnerBlast();
@@ -3148,11 +3191,14 @@ function setupBoard() {
   queenOwnerTeam = null;
   queenPocketedThisTurn = false;
   queenCoveredTeam = null;
+  queenObj = null;
 
   const coinR = S(0.285);
   const spacing = coinR * 2.02;
 
-  queenObj = makeCoin(0, 0, 0x770000, coinR + S(0.01), "queen");
+  if (hasQueenInSubMode()) {
+    queenObj = makeCoin(0, 0, 0x770000, coinR + S(0.01), "queen");
+  }
 
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3 - Math.PI / 6;
@@ -3219,7 +3265,7 @@ slider.addEventListener("input", (e) => {
   e.target.value = applied;
 });
 
-// UI NAVIGATION: LOBBY -> SELECT MODE (FIRST PIC STYLE) -> 2P/4P -> GAME
+// UI NAVIGATION
 const selectModeModal = document.getElementById("selectModeModal");
 const selectModeHeading = document.getElementById("selectModeHeading");
 const modePlayersModal = document.getElementById("modePlayersModal");
@@ -3864,8 +3910,20 @@ function addTeamGotiCount(team, countDelta) {
 }
 
 function getWinnerTeamIfQualified() {
+  if (usesPointCounterHUD()) {
+    if (teamAScore >= FREESTYLE_TARGET_SCORE) return "A";
+    if (teamBScore >= FREESTYLE_TARGET_SCORE) return "B";
+    return null;
+  }
+
   const whiteLeft = objects.filter((o) => o.active && o.type === "white").length;
   const blackLeft = objects.filter((o) => o.active && o.type === "black").length;
+
+  if (!hasQueenInSubMode()) {
+    if (whiteLeft === 0) return "A";
+    if (blackLeft === 0) return "B";
+    return null;
+  }
 
   if (queenCoveredTeam === "A" && whiteLeft === 0) {
     return "A";
@@ -3892,6 +3950,10 @@ function showMatchWinnerModal(winnerTeam = null) {
   const winnerTitleEl = document.getElementById("winnerTitle");
   const finalScoreEl = document.getElementById("finalScoreText");
 
+  const pointMode = usesPointCounterHUD();
+  const aStat = pointMode ? `${teamAScore} Pts` : `${teamAGotiCount} Goti`;
+  const bStat = pointMode ? `${teamBScore} Pts` : `${teamBGotiCount} Goti`;
+
   let champLabel = "MATCH OVER";
   if (winnerTeam === "A") {
     champLabel = `${sideAName.toUpperCase()} WINS`;
@@ -3900,8 +3962,8 @@ function showMatchWinnerModal(winnerTeam = null) {
     rightTag.textContent = "You gave your best, better luck next time";
     rightTag.className = "result-tag blessing";
     winnerTitleEl.textContent = `${sideAName} Wins!`;
-    firstKingEl.textContent = `1st King: ${sideAName} (${teamAGotiCount} Goti + Queen)`;
-    secondKingEl.textContent = `2nd King: ${sideBName} (${teamBGotiCount} Goti)`;
+    firstKingEl.textContent = `1st King: ${sideAName} (${aStat})`;
+    secondKingEl.textContent = `2nd King: ${sideBName} (${bStat})`;
   } else if (winnerTeam === "B") {
     champLabel = `${sideBName.toUpperCase()} WINS`;
     leftTag.textContent = "You gave your best, better luck next time";
@@ -3909,16 +3971,16 @@ function showMatchWinnerModal(winnerTeam = null) {
     rightTag.textContent = "WINNER";
     rightTag.className = "result-tag winner";
     winnerTitleEl.textContent = `${sideBName} Wins!`;
-    firstKingEl.textContent = `1st King: ${sideBName} (${teamBGotiCount} Goti + Queen)`;
-    secondKingEl.textContent = `2nd King: ${sideAName} (${teamAGotiCount} Goti)`;
+    firstKingEl.textContent = `1st King: ${sideBName} (${bStat})`;
+    secondKingEl.textContent = `2nd King: ${sideAName} (${aStat})`;
   } else {
     winnerTitleEl.textContent = "Match Over!";
-    firstKingEl.textContent = `1st King: ${sideAName} (${teamAGotiCount} Goti)`;
-    secondKingEl.textContent = `2nd King: ${sideBName} (${teamBGotiCount} Goti)`;
+    firstKingEl.textContent = `1st King: ${sideAName} (${aStat})`;
+    secondKingEl.textContent = `2nd King: ${sideBName} (${bStat})`;
   }
 
   winnerRibbonEl.textContent = champLabel;
-  finalScoreEl.textContent = `${sideAName}: ${teamAGotiCount} Goti  |  ${sideBName}: ${teamBGotiCount} Goti`;
+  finalScoreEl.textContent = `${sideAName}: ${aStat}  |  ${sideBName}: ${bStat}`;
 
   spawnWinnerBlast();
   playPocketSound(false);
@@ -3933,6 +3995,10 @@ function updatePhysics() {
   const activePlayer = getPlayerConfig(currentPlayerIndex);
   const activeTeam = activePlayer.team;
   const activePlayerName = activePlayer.name;
+  const wPts = getWhiteCoinPoints();
+  const bPts = getBlackCoinPoints();
+  const qPts = getQueenCoinPoints();
+  const freePocketAll = allowsAnyCoinPocket();
 
   for (const o of objects) {
     if (!o.active) continue;
@@ -3972,32 +4038,48 @@ function updatePhysics() {
           let gotiInc = 0;
 
           if (o.type === "white") {
-            earnedPts = 20;
+            earnedPts = wPts;
             gotiInc = 1;
-            addTeamGotiCount("A", gotiInc);
-            addTeamPoints("A", earnedPts);
-            if (activeTeam !== "A") {
-              opponentCoinPocketedThisTurn = true;
-              showToast(`${activePlayerName}: White Goti (+1 ${getSideALabel()}) • Turn End`, "#ffe0a0");
-            } else {
+            if (freePocketAll) {
+              addTeamGotiCount(activeTeam, gotiInc);
+              addTeamPoints(activeTeam, earnedPts);
               ownCoinPocketedThisTurn = true;
-              showToast(`White +1 Goti (${getSideALabel()})`, "#f3f3f3");
+              showToast(`${activePlayerName}: White +${wPts}`, "#f3f3f3");
+            } else {
+              addTeamGotiCount("A", gotiInc);
+              addTeamPoints("A", earnedPts);
+              if (activeTeam !== "A") {
+                opponentCoinPocketedThisTurn = true;
+                showToast(`${activePlayerName}: White Goti (+${wPts} ${getSideALabel()}) • Turn End`, "#ffe0a0");
+              } else {
+                ownCoinPocketedThisTurn = true;
+                showToast(`White +${wPts} (${getSideALabel()})`, "#f3f3f3");
+              }
             }
           } else if (o.type === "black") {
-            earnedPts = 10;
+            earnedPts = bPts;
             gotiInc = 1;
-            addTeamGotiCount("B", gotiInc);
-            addTeamPoints("B", earnedPts);
-            if (activeTeam !== "B") {
-              opponentCoinPocketedThisTurn = true;
-              showToast(`${activePlayerName}: Black Goti (+1 ${getSideBLabel()}) • Turn End`, "#ffe0a0");
-            } else {
+            if (freePocketAll) {
+              addTeamGotiCount(activeTeam, gotiInc);
+              addTeamPoints(activeTeam, earnedPts);
               ownCoinPocketedThisTurn = true;
-              showToast(`Black +1 Goti (${getSideBLabel()})`, "#ffe0a0");
+              showToast(`${activePlayerName}: Black +${bPts}`, "#ffe0a0");
+            } else {
+              addTeamGotiCount("B", gotiInc);
+              addTeamPoints("B", earnedPts);
+              if (activeTeam !== "B") {
+                opponentCoinPocketedThisTurn = true;
+                showToast(`${activePlayerName}: Black Goti (+${bPts} ${getSideBLabel()}) • Turn End`, "#ffe0a0");
+              } else {
+                ownCoinPocketedThisTurn = true;
+                showToast(`Black +${bPts} (${getSideBLabel()})`, "#ffe0a0");
+              }
             }
           } else if (o.type === "queen") {
+            earnedPts = qPts;
             gotiInc = 1;
             addTeamGotiCount(activeTeam, gotiInc);
+            addTeamPoints(activeTeam, earnedPts);
             queenPendingCover = true;
             queenOwnerTeam = activeTeam;
             queenPocketedThisTurn = true;
@@ -4095,20 +4177,21 @@ function checkTurnEnd() {
     const curP = getPlayerConfig(currentPlayerIndex);
     const activeTeam = curP.team;
     const pack = getActiveLanguagePack();
+    const freePocketAll = allowsAnyCoinPocket();
 
-    if (queenPendingCover && queenOwnerTeam) {
+    if (hasQueenInSubMode() && queenPendingCover && queenOwnerTeam) {
       if (activeTeam === queenOwnerTeam) {
         if (!foulThisTurn && ownCoinPocketedThisTurn) {
           queenPendingCover = false;
           queenOwnerTeam = null;
           queenCoveredTeam = activeTeam;
-          addTeamPoints(activeTeam, 50);
           showToast(`${curP.name} Covered Queen!`, "#66ff99");
         } else if (foulThisTurn || (!queenPocketedThisTurn && !ownCoinPocketedThisTurn)) {
           queenPendingCover = false;
           queenOwnerTeam = null;
           queenCoveredTeam = null;
           addTeamGotiCount(activeTeam, -1);
+          addTeamPoints(activeTeam, -getQueenCoinPoints());
           returnQueenToCenter();
           showToast(pack.queenReturn, "#ff7766");
         } else if (queenPocketedThisTurn && !ownCoinPocketedThisTurn) {
@@ -4127,7 +4210,7 @@ function checkTurnEnd() {
       return;
     }
 
-    const keepTurn = pocketedThisTurn > 0 && !foulThisTurn && !opponentCoinPocketedThisTurn;
+    const keepTurn = pocketedThisTurn > 0 && !foulThisTurn && (freePocketAll || !opponentCoinPocketedThisTurn);
     if (!keepTurn) {
       currentPlayerIndex = getNextPlayerIndex(currentPlayerIndex);
       const nextP = getPlayerConfig(currentPlayerIndex);
